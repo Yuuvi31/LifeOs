@@ -70,7 +70,7 @@ export function AiStudioDrawer({ open, onClose }: AiStudioDrawerProps) {
       const systemInstruction = `You are LifeOS AI Studio, a strict NotebookLM-style study assistant. Answer ONLY using the provided notes. Always cite the exact [[Note Title]] where information came from. If the notes do not contain the answer, say so clearly.\n\nSELECTED NOTES CONTEXT:\n${contextBlock || "(No notes selected)"}`;
 
       const response = await ai.models.generateContentStream({
-        model: "gemini-2.5-flash",
+        model: "gemini-3.5-flash-lite",
         contents: userText,
         config: { systemInstruction },
       });

@@ -5,7 +5,19 @@ import { collection, doc, getDocs, setDoc, deleteDoc, getDoc } from "firebase/fi
 import { db } from "@/lib/firebase";
 import { encryptJson, decryptJson, EncryptedPayload } from "@/lib/crypto";
 import { useAuth } from "@/context/AuthContext";
-import type { Subject, Note, ResumeData, UserSettings, ActivityDay, SyncState, CalendarEvent } from "@/lib/types";
+import type {
+  Subject,
+  Note,
+  ResumeData,
+  UserSettings,
+  ActivityDay,
+  SyncState,
+  CalendarEvent,
+  Flashcard,
+  SubjectItem,
+  CanvasData,
+  GoalItem,
+} from "@/lib/types";
 
 const DEFAULT_SETTINGS: UserSettings = {
   codeforcesHandle: "",
@@ -36,6 +48,10 @@ interface VaultDataContextValue {
   subjects: Subject[];
   notes: Note[];
   events: CalendarEvent[];
+  flashcards: Flashcard[];
+  subjectItems: SubjectItem[];
+  canvases: CanvasData[];
+  goals: GoalItem[];
   resume: ResumeData;
   settings: UserSettings;
   activity: Record<string, ActivityDay>;
@@ -47,6 +63,12 @@ interface VaultDataContextValue {
   deleteNote: (id: string) => Promise<void>;
   saveEvent: (event: CalendarEvent) => Promise<void>;
   deleteEvent: (id: string) => Promise<void>;
+  saveFlashcard: (card: Flashcard) => Promise<void>;
+  saveSubjectItem: (item: SubjectItem) => Promise<void>;
+  deleteSubjectItem: (id: string) => Promise<void>;
+  saveCanvas: (canvas: CanvasData) => Promise<void>;
+  saveGoal: (goal: GoalItem) => Promise<void>;
+  deleteGoal: (id: string) => Promise<void>;
   saveResume: (data: ResumeData) => Promise<void>;
   saveSettings: (data: UserSettings) => Promise<void>;
   recordActivity: (type: "note" | "focus") => Promise<void>;
@@ -59,6 +81,10 @@ export function VaultDataProvider({ children }: { children: React.ReactNode }) {
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   const [events, setEvents] = useState<CalendarEvent[]>([]);
+  const [flashcards, setFlashcards] = useState<Flashcard[]>([]);
+  const [subjectItems, setSubjectItems] = useState<SubjectItem[]>([]);
+  const [canvases, setCanvases] = useState<CanvasData[]>([]);
+  const [goals, setGoals] = useState<GoalItem[]>([]);
   const [resume, setResume] = useState<ResumeData>(DEFAULT_RESUME);
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   const [activity, setActivity] = useState<Record<string, ActivityDay>>({});
@@ -77,40 +103,47 @@ export function VaultDataProvider({ children }: { children: React.ReactNode }) {
       setDataLoading(true);
       try {
         const uid = user.uid;
-        const [subSnap, noteSnap, evSnap, resSnap, setSnap, actSnap] = await Promise.all([
+        const [subSnap, noteSnap, evSnap, fcSnap, siSnap, cvSnap, glSnap, resSnap, setSnap, actSnap] = await Promise.all([
           getDocs(collection(db, "users", uid, "subjects")),
           getDocs(collection(db, "users", uid, "notes")),
           getDocs(collection(db, "users", uid, "events")),
+          getDocs(collection(db, "users", uid, "flashcards")),
+          getDocs(collection(db, "users", uid, "subjectItems")),
+          getDocs(collection(db, "users", uid, "canvases")),
+          getDocs(collection(db, "users", uid, "goals")),
           getDoc(doc(db, "users", uid, "meta", "resume")),
           getDoc(doc(db, "users", uid, "meta", "settings")),
           getDoc(doc(db, "users", uid, "meta", "activity")),
         ]);
 
-        const decSubjects: Subject[] = [];
-        for (const d of subSnap.docs) {
-          try {
-            decSubjects.push(await decryptJson<Subject>(d.data() as EncryptedPayload, vaultKey));
-          } catch { /* skip corrupted */ }
-        }
+        const decList = async <T,>(snap: typeof subSnap): Promise<T[]> => {
+          const out: T[] = [];
+          for (const d of snap.docs) {
+            try {
+              out.push(await decryptJson<T>(d.data() as EncryptedPayload, vaultKey));
+            } catch { /* skip */ }
+          }
+          return out;
+        };
 
-        const decNotes: Note[] = [];
-        for (const d of noteSnap.docs) {
-          try {
-            decNotes.push(await decryptJson<Note>(d.data() as EncryptedPayload, vaultKey));
-          } catch { /* skip corrupted */ }
-        }
-
-        const decEvents: CalendarEvent[] = [];
-        for (const d of evSnap.docs) {
-          try {
-            decEvents.push(await decryptJson<CalendarEvent>(d.data() as EncryptedPayload, vaultKey));
-          } catch { /* skip corrupted */ }
-        }
+        const [decSubjects, decNotes, decEvents, decFc, decSi, decCv, decGl] = await Promise.all([
+          decList<Subject>(subSnap),
+          decList<Note>(noteSnap),
+          decList<CalendarEvent>(evSnap),
+          decList<Flashcard>(fcSnap),
+          decList<SubjectItem>(siSnap),
+          decList<CanvasData>(cvSnap),
+          decList<GoalItem>(glSnap),
+        ]);
 
         if (cancelled) return;
         setSubjects(decSubjects.sort((a, b) => a.createdAt - b.createdAt));
         setNotes(decNotes.sort((a, b) => b.updatedAt - a.updatedAt));
         setEvents(decEvents.sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime)));
+        setFlashcards(decFc);
+        setSubjectItems(decSi);
+        setCanvases(decCv);
+        setGoals(decGl);
 
         if (resSnap.exists()) {
           try {
@@ -200,6 +233,66 @@ export function VaultDataProvider({ children }: { children: React.ReactNode }) {
     setSyncState("Synced");
   }, [user, vaultKey]);
 
+  const saveFlashcard = useCallback(async (card: Flashcard) => {
+    if (!user || !vaultKey) return;
+    setSyncState("Encrypting");
+    setFlashcards((prev) => {
+      const exists = prev.some((c) => c.id === card.id);
+      return exists ? prev.map((c) => (c.id === card.id ? card : c)) : [...prev, card];
+    });
+    await setDoc(doc(db, "users", user.uid, "flashcards", card.id), await encryptJson(card, vaultKey));
+    setSyncState("Synced");
+  }, [user, vaultKey]);
+
+  const saveSubjectItem = useCallback(async (item: SubjectItem) => {
+    if (!user || !vaultKey) return;
+    setSyncState("Encrypting");
+    setSubjectItems((prev) => {
+      const exists = prev.some((i) => i.id === item.id);
+      return exists ? prev.map((i) => (i.id === item.id ? item : i)) : [...prev, item];
+    });
+    await setDoc(doc(db, "users", user.uid, "subjectItems", item.id), await encryptJson(item, vaultKey));
+    setSyncState("Synced");
+  }, [user, vaultKey]);
+
+  const deleteSubjectItem = useCallback(async (id: string) => {
+    if (!user || !vaultKey) return;
+    setSyncState("Encrypting");
+    setSubjectItems((prev) => prev.filter((i) => i.id !== id));
+    await deleteDoc(doc(db, "users", user.uid, "subjectItems", id));
+    setSyncState("Synced");
+  }, [user, vaultKey]);
+
+  const saveCanvas = useCallback(async (canvas: CanvasData) => {
+    if (!user || !vaultKey) return;
+    setSyncState("Encrypting");
+    setCanvases((prev) => {
+      const exists = prev.some((c) => c.id === canvas.id);
+      return exists ? prev.map((c) => (c.id === canvas.id ? canvas : c)) : [...prev, canvas];
+    });
+    await setDoc(doc(db, "users", user.uid, "canvases", canvas.id), await encryptJson(canvas, vaultKey));
+    setSyncState("Synced");
+  }, [user, vaultKey]);
+
+  const saveGoal = useCallback(async (goal: GoalItem) => {
+    if (!user || !vaultKey) return;
+    setSyncState("Encrypting");
+    setGoals((prev) => {
+      const exists = prev.some((g) => g.id === goal.id);
+      return exists ? prev.map((g) => (g.id === goal.id ? goal : g)) : [...prev, goal];
+    });
+    await setDoc(doc(db, "users", user.uid, "goals", goal.id), await encryptJson(goal, vaultKey));
+    setSyncState("Synced");
+  }, [user, vaultKey]);
+
+  const deleteGoal = useCallback(async (id: string) => {
+    if (!user || !vaultKey) return;
+    setSyncState("Encrypting");
+    setGoals((prev) => prev.filter((g) => g.id !== id));
+    await deleteDoc(doc(db, "users", user.uid, "goals", id));
+    setSyncState("Synced");
+  }, [user, vaultKey]);
+
   const saveResume = useCallback(async (data: ResumeData) => {
     if (!user || !vaultKey) return;
     setSyncState("Encrypting");
@@ -244,6 +337,10 @@ export function VaultDataProvider({ children }: { children: React.ReactNode }) {
         subjects,
         notes,
         events,
+        flashcards,
+        subjectItems,
+        canvases,
+        goals,
         resume,
         settings,
         activity,
@@ -255,6 +352,12 @@ export function VaultDataProvider({ children }: { children: React.ReactNode }) {
         deleteNote,
         saveEvent,
         deleteEvent,
+        saveFlashcard,
+        saveSubjectItem,
+        deleteSubjectItem,
+        saveCanvas,
+        saveGoal,
+        deleteGoal,
         saveResume,
         saveSettings,
         recordActivity,

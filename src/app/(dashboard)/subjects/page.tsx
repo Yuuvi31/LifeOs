@@ -6,6 +6,7 @@ import { motion } from "framer-motion";
 import { Plus, ArrowLeft, Pin, Trash2, Edit3, Palette, FileText, CalendarDays } from "lucide-react";
 import { useVaultData } from "@/context/VaultDataContext";
 import { ContextMenu, type ContextMenuItem } from "@/components/ContextMenu";
+import { SubjectDatabaseView } from "@/components/SubjectDatabaseView";
 import type { Subject } from "@/lib/types";
 
 const COLORS = ["#3B82F6", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899"];
@@ -14,6 +15,7 @@ const ICONS = ["📘", "⚡", "🧠", "📐", "💻", "🎯", "🔬", "📝"];
 export default function SubjectsPage() {
   const { subjects, notes, events, saveSubject, deleteSubject } = useVaultData();
   const [activeSubjectId, setActiveSubjectId] = useState<string | null>(null);
+  const [subView, setSubView] = useState<"notes" | "table" | "kanban">("notes");
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
   const [newIcon, setNewIcon] = useState("📘");
@@ -111,23 +113,45 @@ export default function SubjectsPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {subNotes.map((n) => (
-            <Link
-              key={n.id}
-              href={`/notes?id=${n.id}`}
-              className="p-4 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg hover:border-[var(--accent)] transition-all hover:-translate-y-0.5"
+        <div className="flex items-center gap-1 border-b border-[var(--border-hairline)] pb-2">
+          {[
+            { id: "notes" as const, label: "Notes" },
+            { id: "table" as const, label: "Syllabus Table" },
+            { id: "kanban" as const, label: "Kanban Board" },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setSubView(tab.id)}
+              className={`px-3 py-1.5 text-[12px] rounded-md cursor-pointer ${
+                subView === tab.id ? "bg-[var(--bg-hover)] font-medium text-[var(--ink-primary)]" : "text-[var(--ink-secondary)]"
+              }`}
             >
-              <div className="flex items-center justify-between">
-                <span className="text-[14px] font-medium truncate">{n.title || "Untitled Note"}</span>
-                {n.pinned && <Pin className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />}
-              </div>
-              <div className="text-[11px] font-mono text-[var(--ink-secondary)] mt-1">
-                {new Date(n.updatedAt).toLocaleDateString()}
-              </div>
-            </Link>
+              {tab.label}
+            </button>
           ))}
         </div>
+
+        {subView === "notes" ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {subNotes.map((n) => (
+              <Link
+                key={n.id}
+                href={`/notes?id=${n.id}`}
+                className="p-4 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg hover:border-[var(--accent)] transition-all hover:-translate-y-0.5"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[14px] font-medium truncate">{n.title || "Untitled Note"}</span>
+                  {n.pinned && <Pin className="w-3.5 h-3.5 text-[var(--accent)] shrink-0" />}
+                </div>
+                <div className="text-[11px] font-mono text-[var(--ink-secondary)] mt-1">
+                  {new Date(n.updatedAt).toLocaleDateString()}
+                </div>
+              </Link>
+            ))}
+          </div>
+        ) : (
+          <SubjectDatabaseView subjectId={activeSubject.id} mode={subView} />
+        )}
       </div>
     );
   }

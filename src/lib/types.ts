@@ -43,6 +43,45 @@ export interface Flashcard {
   noteTitle: string;
   question: string;
   answer: string;
+  easeFactor: number;
+  intervalDays: number;
+  repetitions: number;
+  nextReviewDate: string; // YYYY-MM-DD
+}
+
+export type SubjectItemStatus = "Backlog" | "In Progress" | "Review" | "Mastered";
+export type SubjectItemPriority = "Low" | "Med" | "High";
+
+export interface SubjectItem {
+  id: string;
+  subjectId: string;
+  title: string;
+  status: SubjectItemStatus;
+  priority: SubjectItemPriority;
+  dueDate?: string;
+  confidence: number; // 0-100
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface CanvasData {
+  id: string;
+  name: string;
+  nodes: unknown[];
+  edges: unknown[];
+  updatedAt: number;
+}
+
+export interface GoalItem {
+  id: string;
+  title: string;
+  kind: "Milestone" | "Weekly Sprint";
+  targetCount: number;
+  currentCount: number;
+  subjectId?: string;
+  deadline: string; // YYYY-MM-DD
+  createdAt: number;
+  updatedAt: number;
 }
 
 export interface ResumeEntry {

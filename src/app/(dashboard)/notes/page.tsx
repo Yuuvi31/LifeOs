@@ -6,6 +6,7 @@ import { Plus, Trash2, Pin, Maximize2, Minimize2, Link2, Copy, Search, FolderOpe
 import { useVaultData } from "@/context/VaultDataContext";
 import { TiptapEditor } from "@/components/TiptapEditor";
 import { ContextMenu, type ContextMenuItem } from "@/components/ContextMenu";
+import { GhostConnections } from "@/components/GhostConnections";
 import type { Note } from "@/lib/types";
 
 const SUBJECT_COLORS = ["#2563EB", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899"];
@@ -473,6 +474,12 @@ export default function NotesPage() {
               onChange={setDraftContent}
               allNotes={notes}
               onNavigateNote={(id) => setActiveNoteId(id)}
+            />
+
+            <GhostConnections
+              activeNote={activeNote}
+              allNotes={notes}
+              onLinkNote={(title) => setDraftContent((prev) => `${prev}<p>[[${title}]]</p>`)}
             />
 
             {/* Obsidian-Style Backlinks Footer */}

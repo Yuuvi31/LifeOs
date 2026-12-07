@@ -8,7 +8,10 @@ import {
   LayoutGrid,
   FileText,
   CalendarDays,
+  Target,
+  Layers,
   Network,
+  SquareStack,
   FileUser,
   Activity,
   Settings,
@@ -16,6 +19,7 @@ import {
   PanelLeftOpen,
   Search,
   Sparkles,
+  Link2,
   Lock,
   Sun,
   Moon,
@@ -26,16 +30,35 @@ import { useAuth } from "@/context/AuthContext";
 import { useVaultData } from "@/context/VaultDataContext";
 import { CommandPalette } from "@/components/CommandPalette";
 import { AiStudioDrawer } from "@/components/AiStudioDrawer";
+import { QuickIngestModal } from "@/components/QuickIngestModal";
 
-const NAV_ITEMS = [
-  { href: "/", label: "Command Home", icon: Home },
-  { href: "/subjects", label: "Subjects Hub", icon: LayoutGrid },
-  { href: "/notes", label: "All Notes", icon: FileText },
-  { href: "/calendar", label: "Schedule", icon: CalendarDays },
-  { href: "/graph", label: "Brain Tree", icon: Network },
-  { href: "/resume", label: "Resume Builder", icon: FileUser },
-  { href: "/tracker", label: "GH & CF Tracker", icon: Activity },
-  { href: "/settings", label: "Vault Settings", icon: Settings },
+const NAV_GROUPS = [
+  {
+    label: "Core",
+    items: [
+      { href: "/", label: "Command Home", icon: Home },
+      { href: "/calendar", label: "Calendar", icon: CalendarDays },
+      { href: "/goals", label: "Goals & Quests", icon: Target },
+    ],
+  },
+  {
+    label: "Knowledge",
+    items: [
+      { href: "/subjects", label: "Subjects", icon: LayoutGrid },
+      { href: "/notes", label: "All Notes", icon: FileText },
+      { href: "/review", label: "Review Deck", icon: Layers },
+    ],
+  },
+  {
+    label: "Spatial & Tools",
+    items: [
+      { href: "/graph", label: "Brain Tree", icon: Network },
+      { href: "/canvas", label: "Infinite Canvas", icon: SquareStack },
+      { href: "/resume", label: "Resume", icon: FileUser },
+      { href: "/tracker", label: "GH & CF Tracker", icon: Activity },
+      { href: "/settings", label: "Vault Settings", icon: Settings },
+    ],
+  },
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -47,6 +70,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [collapsed, setCollapsed] = useState(false);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [aiOpen, setAiOpen] = useState(false);
+  const [ingestOpen, setIngestOpen] = useState(false);
 
   // Built-in study timer in top bar
   const [timerRunning, setTimerRunning] = useState(false);
@@ -67,6 +91,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "j") {
         e.preventDefault();
         setAiOpen((v) => !v);
+      }
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "i") {
+        e.preventDefault();
+        setIngestOpen((v) => !v);
       }
     };
     window.addEventListener("keydown", onKeyDown);
@@ -120,33 +148,42 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </button>
         </div>
 
-        <nav className="flex-1 p-2 space-y-0.5">
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`relative flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] transition-colors ${
-                  active
-                    ? "text-[var(--ink-primary)] font-medium"
-                    : "text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
-                }`}
-                title={collapsed ? item.label : undefined}
-              >
-                {active && (
-                  <motion.div
-                    layoutId="active-nav"
-                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 bg-[var(--bg-hover)] rounded-md -z-0 border border-[var(--border-hairline)]"
-                  />
-                )}
-                <Icon className={`relative z-10 w-4 h-4 shrink-0 ${active ? "text-[var(--accent)]" : ""}`} />
-                {!collapsed && <span className="relative z-10 truncate">{item.label}</span>}
-              </Link>
-            );
-          })}
+        <nav className="flex-1 p-2 space-y-4 overflow-y-auto">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.label} className="space-y-0.5">
+              {!collapsed && (
+                <div className="px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider text-[var(--ink-secondary)]">
+                  {group.label}
+                </div>
+              )}
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = pathname === item.href;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`relative flex items-center gap-2.5 px-2.5 py-1.5 rounded-md text-[13px] transition-colors ${
+                      active
+                        ? "text-[var(--ink-primary)] font-medium"
+                        : "text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
+                    }`}
+                    title={collapsed ? item.label : undefined}
+                  >
+                    {active && (
+                      <motion.div
+                        layoutId="active-nav"
+                        transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                        className="absolute inset-0 bg-[var(--bg-hover)] rounded-md -z-0 border border-[var(--border-hairline)]"
+                      />
+                    )}
+                    <Icon className={`relative z-10 w-4 h-4 shrink-0 ${active ? "text-[var(--accent)]" : ""}`} />
+                    {!collapsed && <span className="relative z-10 truncate">{item.label}</span>}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
         </nav>
 
         <div className="p-2 border-t border-[var(--border-hairline)]">
@@ -204,6 +241,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </button>
 
             <button
+              onClick={() => setIngestOpen(true)}
+              className="h-7 px-2.5 rounded border border-[var(--border-hairline)] hover:bg-[var(--bg-hover)] flex items-center gap-1.5 text-[12px] font-medium cursor-pointer"
+              title="Quick Ingest Clipper (Cmd+I)"
+            >
+              <Link2 className="w-3.5 h-3.5 text-[var(--accent)]" />
+              <span>Clip</span>
+              <kbd className="font-mono text-[10px] text-[var(--ink-secondary)]">⌘I</kbd>
+            </button>
+
+            <button
               onClick={() => setAiOpen(true)}
               className="h-7 px-2.5 rounded border border-[var(--border-hairline)] hover:bg-[var(--bg-hover)] flex items-center gap-1.5 text-[12px] font-medium cursor-pointer"
             >
@@ -219,6 +266,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} onOpenAi={() => setAiOpen(true)} />
       <AiStudioDrawer open={aiOpen} onClose={() => setAiOpen(false)} />
+      <QuickIngestModal open={ingestOpen} onClose={() => setIngestOpen(false)} />
     </div>
   );
 }
