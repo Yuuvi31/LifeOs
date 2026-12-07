@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #FBFBFB;
+  --bg-surface: #FFFFFF;
+  --bg-hover: #F3F4F6;
+  --border-hairline: #E5E5E5;
+  --ink-primary: #111111;
+  --ink-secondary: #666666;
+  --accent: #2563EB;
+}
+
+.dark {
+  --bg-canvas: #0C0C0C;
+  --bg-surface: #141414;
+  --bg-hover: #1E1E1E;
+  --border-hairline: #262626;
+  --ink-primary: #F3F4F6;
+  --ink-secondary: #888888;
+  --accent: #3B82F6;
+}
+
+@layer base {
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+  }
+}
+
+/* Tiptap Precision Minimalist Styles */
+.tiptap {
+  outline: none;
+  font-size: 16px;
+  line-height: 1.65;
+  max-width: 72ch;
+}
+
+.tiptap p.is-editor-empty:first-child::before {
+  color: var(--ink-secondary);
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  opacity: 0.6;
+}
+
+.tiptap h1 {
+  font-size: 1.75rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.tiptap h2 {
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  margin-top: 1.25rem;
+  margin-bottom: 0.4rem;
+}
+
+.tiptap ul {
+  list-style-type: disc;
+  padding-left: 1.4rem;
+  margin: 0.5rem 0;
+}
+
+.tiptap ol {
+  list-style-type: decimal;
+  padding-left: 1.4rem;
+  margin: 0.5rem 0;
+}
+
+.tiptap ul[data-type="taskList"] {
+  list-style: none;
+  padding-left: 0;
+}
+
+.tiptap ul[data-type="taskList"] li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin: 0.25rem 0;
+}
+
+.tiptap ul[data-type="taskList"] li > label {
+  margin-top: 0.25rem;
+  user-select: none;
+}
+
+.tiptap blockquote {
+  border-left: 2px solid var(--accent);
+  padding-left: 1rem;
+  color: var(--ink-secondary);
+  margin: 0.75rem 0;
+}
+
+.tiptap pre {
+  background-color: var(--bg-hover);
+  border: 1px solid var(--border-hairline);
+  border-radius: 6px;
+  padding: 0.85rem 1rem;
+  font-size: 0.875rem;
+  overflow-x: auto;
+  margin: 0.75rem 0;
+}
+
+.tiptap code {
+  background-color: var(--bg-hover);
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+  font-size: 0.875em;
+}
+
+.tiptap pre code {
+  background: none;
+  padding: 0;
+}
+
+.tiptap hr {
+  border: none;
+  border-top: 1px solid var(--border-hairline);
+  margin: 1.25rem 0;
+}
+
+.tiptap mark {
+  background-color: rgba(37, 99, 235, 0.16);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 2px;
+}
+
+/* Print / A4 Resume Export */
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #111111 !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .print-only-sheet {
+    width: 210mm !important;
+    min-height: 297mm !important;
+    margin: 0 !important;
+    padding: 12mm 14mm !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+}
