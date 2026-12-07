@@ -65,29 +65,30 @@ export function ContextMenu({ open, x, y, items, onClose }: ContextMenuProps) {
       {open && (
         <motion.div
           ref={menuRef}
-          initial={{ opacity: 0, scale: 0.96, y: -4 }}
+          initial={{ opacity: 0, scale: 0.92, y: -4 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.96, y: -4 }}
-          transition={{ type: "spring", stiffness: 380, damping: 32 }}
+          exit={{ opacity: 0, scale: 0.92, y: -4 }}
+          transition={{ type: "spring", stiffness: 380, damping: 30 }}
           style={{ left: safeX, top: safeY }}
-          className="fixed z-50 w-48 bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-md p-1 shadow-xl"
+          className="fixed z-50 w-52 ios-glass rounded-[18px] p-1.5 shadow-2xl"
         >
           {items.map((item, idx) => (
-            <button
+            <motion.button
               key={item.label}
               type="button"
+              whileTap={{ scale: 0.97 }}
               onClick={() => {
                 item.onClick();
                 onClose();
               }}
               onMouseEnter={() => setActiveIndex(idx)}
-              className={`w-full flex items-center gap-2 px-2.5 py-1.5 text-[12px] rounded text-left cursor-pointer transition-colors ${
-                idx === activeIndex ? "bg-[var(--bg-hover)]" : ""
-              } ${item.danger ? "text-red-400" : "text-[var(--ink-primary)]"}`}
+              className={`w-full flex items-center gap-2.5 px-3 py-2 text-[13px] rounded-[12px] text-left cursor-pointer transition-colors ${
+                idx === activeIndex ? "bg-white/[0.1]" : ""
+              } ${item.danger ? "text-[#FF453A]" : "text-[#FAFAFA]"}`}
             >
-              {item.icon && <span className="shrink-0 opacity-80">{item.icon}</span>}
+              {item.icon && <span className="shrink-0 opacity-85">{item.icon}</span>}
               <span className="truncate">{item.label}</span>
-            </button>
+            </motion.button>
           ))}
         </motion.div>
       )}

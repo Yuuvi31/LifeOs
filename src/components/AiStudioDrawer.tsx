@@ -103,8 +103,8 @@ export function AiStudioDrawer({ open, onClose }: AiStudioDrawerProps) {
           initial={{ x: "100%" }}
           animate={{ x: 0 }}
           exit={{ x: "100%" }}
-          transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
-          className="fixed top-0 right-0 bottom-0 z-40 w-full max-w-[440px] bg-[var(--bg-surface)] border-l border-[var(--border-hairline)] flex flex-col"
+          transition={{ type: "spring", stiffness: 380, damping: 30 }}
+          className="fixed top-2 right-2 bottom-2 z-40 w-full max-w-[440px] ios-glass rounded-[24px] flex flex-col overflow-hidden shadow-2xl"
         >
           <div className="h-12 px-4 border-b border-[var(--border-hairline)] flex items-center justify-between shrink-0">
             <div className="flex items-center gap-2">

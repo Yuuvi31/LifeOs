@@ -31,6 +31,7 @@ import { useVaultData } from "@/context/VaultDataContext";
 import { CommandPalette } from "@/components/CommandPalette";
 import { AiStudioDrawer } from "@/components/AiStudioDrawer";
 import { QuickIngestModal } from "@/components/QuickIngestModal";
+import { DynamicIsland } from "@/components/DynamicIsland";
 
 const NAV_GROUPS = [
   {
@@ -267,6 +268,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} onOpenAi={() => setAiOpen(true)} />
       <AiStudioDrawer open={aiOpen} onClose={() => setAiOpen(false)} />
       <QuickIngestModal open={ingestOpen} onClose={() => setIngestOpen(false)} />
+      <DynamicIsland onOpenAi={() => setAiOpen(true)} onOpenIngest={() => setIngestOpen(true)} />
     </div>
   );
 }

@@ -65,20 +65,35 @@ export default function CommandHomePage() {
   const recentNotes = notes.slice(0, 6);
   const todayEvents = events.filter((e) => e.date === today);
 
+  const formattedDate = new Date().toLocaleDateString("en-US", {
+    weekday: "long",
+    month: "short",
+    day: "numeric",
+  }).toUpperCase();
+
   return (
-    <div className="max-w-5xl mx-auto p-6 md:p-8 space-y-8">
-      <div className="flex items-center justify-between">
+    <div className="max-w-5xl mx-auto p-6 md:p-8 pt-14 space-y-6">
+      <div className="flex items-end justify-between">
         <div>
-          <h1 className="text-[22px] font-semibold tracking-tight">Command Home</h1>
-          <p className="text-[13px] font-mono text-[var(--ink-secondary)] mt-0.5">{today}</p>
+          <p className="text-[11px] font-semibold tracking-wider text-[var(--ink-secondary)]">{formattedDate}</p>
+          <h1 className="text-[32px] font-bold tracking-[-0.025em] leading-tight mt-0.5">Journal</h1>
         </div>
-        <Link
-          href="/notes?new=1"
-          className="h-8 px-3 rounded-md bg-[var(--ink-primary)] text-[var(--bg-canvas)] text-[12px] font-medium flex items-center gap-1.5 hover:opacity-90"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          New Note
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/review"
+            className="h-8 px-3 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[12px] font-medium flex items-center gap-1.5 hover:bg-[var(--bg-hover)]"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-[#30D158]" />
+            Review Deck
+          </Link>
+          <Link
+            href="/notes?new=1"
+            className="h-8 px-3.5 rounded-full bg-[#0A84FF] text-white text-[12px] font-medium flex items-center gap-1.5 hover:opacity-90"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            New Entry
+          </Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
