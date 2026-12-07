@@ -5,7 +5,9 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Home,
+  LayoutGrid,
   FileText,
+  CalendarDays,
   Network,
   FileUser,
   Activity,
@@ -19,6 +21,7 @@ import {
   Moon,
   Timer,
 } from "lucide-react";
+import { motion } from "framer-motion";
 import { useAuth } from "@/context/AuthContext";
 import { useVaultData } from "@/context/VaultDataContext";
 import { CommandPalette } from "@/components/CommandPalette";
@@ -26,7 +29,9 @@ import { AiStudioDrawer } from "@/components/AiStudioDrawer";
 
 const NAV_ITEMS = [
   { href: "/", label: "Command Home", icon: Home },
-  { href: "/notes", label: "Notes & Subjects", icon: FileText },
+  { href: "/subjects", label: "Subjects Hub", icon: LayoutGrid },
+  { href: "/notes", label: "All Notes", icon: FileText },
+  { href: "/calendar", label: "Schedule", icon: CalendarDays },
   { href: "/graph", label: "Brain Tree", icon: Network },
   { href: "/resume", label: "Resume Builder", icon: FileUser },
   { href: "/tracker", label: "GH & CF Tracker", icon: Activity },
@@ -123,15 +128,22 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] transition-colors ${
+                className={`relative flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] transition-colors ${
                   active
-                    ? "bg-[var(--bg-hover)] text-[var(--ink-primary)] font-medium"
+                    ? "text-[var(--ink-primary)] font-medium"
                     : "text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)]"
                 }`}
                 title={collapsed ? item.label : undefined}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${active ? "text-[var(--accent)]" : ""}`} />
-                {!collapsed && <span className="truncate">{item.label}</span>}
+                {active && (
+                  <motion.div
+                    layoutId="active-nav"
+                    transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    className="absolute inset-0 bg-[var(--bg-hover)] rounded-md -z-0 border border-[var(--border-hairline)]"
+                  />
+                )}
+                <Icon className={`relative z-10 w-4 h-4 shrink-0 ${active ? "text-[var(--accent)]" : ""}`} />
+                {!collapsed && <span className="relative z-10 truncate">{item.label}</span>}
               </Link>
             );
           })}

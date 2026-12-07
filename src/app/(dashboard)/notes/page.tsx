@@ -2,23 +2,30 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Plus, Trash2, Pin, Maximize2, Minimize2, Link2, FolderPlus } from "lucide-react";
+import { Plus, Trash2, Pin, Maximize2, Minimize2, Link2, Copy, Search, FolderOpen } from "lucide-react";
 import { useVaultData } from "@/context/VaultDataContext";
 import { TiptapEditor } from "@/components/TiptapEditor";
+import { ContextMenu, type ContextMenuItem } from "@/components/ContextMenu";
 import type { Note } from "@/lib/types";
 
 const SUBJECT_COLORS = ["#2563EB", "#10B981", "#F59E0B", "#EF4444", "#8B5CF6", "#EC4899"];
 
 export default function NotesPage() {
-  const { subjects, notes, saveSubject, saveNote, deleteNote, recordActivity } = useVaultData();
+  const { subjects, notes, saveNote, deleteNote, recordActivity } = useVaultData();
   const searchParams = useSearchParams();
   const router = useRouter();
 
   const [selectedSubjectId, setSelectedSubjectId] = useState<string | null>(null);
   const [activeNoteId, setActiveNoteId] = useState<string | null>(null);
   const [focusMode, setFocusMode] = useState(false);
-  const [newSubjectName, setNewSubjectName] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [tagInput, setTagInput] = useState("");
+  const [noteCtx, setNoteCtx] = useState<{ open: boolean; x: number; y: number; note: Note | null }>({
+    open: false,
+    x: 0,
+    y: 0,
+    note: null,
+  });
 
   const [draftTitle, setDraftTitle] = useState("");
   const [draftContent, setDraftContent] = useState("");
@@ -55,13 +62,60 @@ export default function NotesPage() {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    const noteMenuItems: ContextMenuItem[] = noteCtx.note
+    ? [
+        {
+          label: "Open",
+          icon: <FolderOpen className="w-3.5 h-3.5" />,
+          onClick: () => noteCtx.note && setActiveNoteId(noteCtx.note.id),
+        },
+        {
+          label: noteCtx.note.pinned ? "Unpin" : "Pin",
+          icon: <Pin className="w-3.5 h-3.5" />,
+          onClick: () =>
+            noteCtx.note && saveNote({ ...noteCtx.note, pinned: !noteCtx.note.pinned, updatedAt: Date.now() }),
+        },
+        {
+          label: "Duplicate",
+          icon: <Copy className="w-3.5 h-3.5" />,
+          onClick: () => {
+            if (!noteCtx.note) return;
+            const id = `note-${Date.now()}`;
+            saveNote({
+              ...noteCtx.note,
+              id,
+              title: `${noteCtx.note.title} (Copy)`,
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+            });
+            setActiveNoteId(id);
+          },
+        },
+        {
+          label: "Delete",
+          icon: <Trash2 className="w-3.5 h-3.5" />,
+          danger: true,
+          onClick: () => {
+            if (noteCtx.note) {
+              if (activeNoteId === noteCtx.note.id) setActiveNoteId(null);
+              deleteNote(noteCtx.note.id);
+            }
+          },
+        },
+      ]
+    : [];
+
+  return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   const filteredNotes = useMemo(() => {
-    if (!selectedSubjectId) return notes;
-    return notes.filter((n) => n.subjectIds.includes(selectedSubjectId));
-  }, [notes, selectedSubjectId]);
+    const q = searchQuery.toLowerCase().trim();
+    return notes.filter((n) => {
+      if (selectedSubjectId && !n.subjectIds.includes(selectedSubjectId)) return false;
+      if (!q) return true;
+      return n.title.toLowerCase().includes(q) || n.tags.some((t) => t.toLowerCase().includes(q));
+    });
+  }, [notes, selectedSubjectId, searchQuery]);
 
   const activeNote = useMemo(
     () => notes.find((n) => n.id === activeNoteId) || filteredNotes[0] || null,
@@ -87,7 +141,50 @@ export default function NotesPage() {
         updatedAt: Date.now(),
       });
     }, 600);
-    return () => clearTimeout(t);
+    const noteMenuItems: ContextMenuItem[] = noteCtx.note
+    ? [
+        {
+          label: "Open",
+          icon: <FolderOpen className="w-3.5 h-3.5" />,
+          onClick: () => noteCtx.note && setActiveNoteId(noteCtx.note.id),
+        },
+        {
+          label: noteCtx.note.pinned ? "Unpin" : "Pin",
+          icon: <Pin className="w-3.5 h-3.5" />,
+          onClick: () =>
+            noteCtx.note && saveNote({ ...noteCtx.note, pinned: !noteCtx.note.pinned, updatedAt: Date.now() }),
+        },
+        {
+          label: "Duplicate",
+          icon: <Copy className="w-3.5 h-3.5" />,
+          onClick: () => {
+            if (!noteCtx.note) return;
+            const id = `note-${Date.now()}`;
+            saveNote({
+              ...noteCtx.note,
+              id,
+              title: `${noteCtx.note.title} (Copy)`,
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+            });
+            setActiveNoteId(id);
+          },
+        },
+        {
+          label: "Delete",
+          icon: <Trash2 className="w-3.5 h-3.5" />,
+          danger: true,
+          onClick: () => {
+            if (noteCtx.note) {
+              if (activeNoteId === noteCtx.note.id) setActiveNoteId(null);
+              deleteNote(noteCtx.note.id);
+            }
+          },
+        },
+      ]
+    : [];
+
+  return () => clearTimeout(t);
   }, [draftTitle, draftContent, activeNote, saveNote]);
 
   const createNote = () => {
@@ -103,20 +200,6 @@ export default function NotesPage() {
     });
     recordActivity("note");
     setActiveNoteId(id);
-  };
-
-  const createSubject = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newSubjectName.trim()) return;
-    saveSubject({
-      id: `sub-${Date.now()}`,
-      name: newSubjectName.trim(),
-      color: SUBJECT_COLORS[subjects.length % SUBJECT_COLORS.length],
-      pinned: false,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-    setNewSubjectName("");
   };
 
   const toggleNoteSubject = (subId: string) => {
@@ -149,6 +232,49 @@ export default function NotesPage() {
     );
   }, [notes, activeNote]);
 
+  const noteMenuItems: ContextMenuItem[] = noteCtx.note
+    ? [
+        {
+          label: "Open",
+          icon: <FolderOpen className="w-3.5 h-3.5" />,
+          onClick: () => noteCtx.note && setActiveNoteId(noteCtx.note.id),
+        },
+        {
+          label: noteCtx.note.pinned ? "Unpin" : "Pin",
+          icon: <Pin className="w-3.5 h-3.5" />,
+          onClick: () =>
+            noteCtx.note && saveNote({ ...noteCtx.note, pinned: !noteCtx.note.pinned, updatedAt: Date.now() }),
+        },
+        {
+          label: "Duplicate",
+          icon: <Copy className="w-3.5 h-3.5" />,
+          onClick: () => {
+            if (!noteCtx.note) return;
+            const id = `note-${Date.now()}`;
+            saveNote({
+              ...noteCtx.note,
+              id,
+              title: `${noteCtx.note.title} (Copy)`,
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+            });
+            setActiveNoteId(id);
+          },
+        },
+        {
+          label: "Delete",
+          icon: <Trash2 className="w-3.5 h-3.5" />,
+          danger: true,
+          onClick: () => {
+            if (noteCtx.note) {
+              if (activeNoteId === noteCtx.note.id) setActiveNoteId(null);
+              deleteNote(noteCtx.note.id);
+            }
+          },
+        },
+      ]
+    : [];
+
   return (
     <div className="h-[calc(100vh-3rem)] flex">
       {!focusMode && (
@@ -156,54 +282,48 @@ export default function NotesPage() {
           <div className="p-3 border-b border-[var(--border-hairline)] space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--ink-secondary)]">
-                Subjects
+                All Notes ({filteredNotes.length})
               </span>
               <button
                 onClick={createNote}
                 className="p-1 rounded hover:bg-[var(--bg-hover)] text-[var(--accent)] cursor-pointer"
-                title="New Note"
+                title="New Note (Cmd+N)"
               >
                 <Plus className="w-4 h-4" />
               </button>
             </div>
-            <form onSubmit={createSubject} className="flex gap-1">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 absolute left-2 top-2 text-[var(--ink-secondary)]" />
               <input
-                value={newSubjectName}
-                onChange={(e) => setNewSubjectName(e.target.value)}
-                placeholder="New subject..."
-                className="flex-1 h-7 px-2 text-[12px] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded focus:outline-none"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter by title or #tag..."
+                className="w-full h-7 pl-7 pr-2 text-[12px] bg-[var(--bg-canvas)] border border-[var(--border-hairline)] rounded focus:outline-none"
               />
-              <button type="submit" className="h-7 px-2 border border-[var(--border-hairline)] rounded hover:bg-[var(--bg-hover)] cursor-pointer">
-                <FolderPlus className="w-3.5 h-3.5" />
-              </button>
-            </form>
-            <div className="space-y-0.5 max-h-36 overflow-y-auto">
+            </div>
+            <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto">
               <button
                 onClick={() => setSelectedSubjectId(null)}
-                className={`w-full text-left px-2 py-1 text-[12px] rounded cursor-pointer ${
-                  selectedSubjectId === null ? "bg-[var(--bg-hover)] font-medium" : "text-[var(--ink-secondary)]"
+                className={`px-2 py-0.5 text-[11px] rounded cursor-pointer border ${
+                  selectedSubjectId === null
+                    ? "bg-[var(--bg-hover)] border-[var(--accent)] font-medium"
+                    : "border-[var(--border-hairline)] text-[var(--ink-secondary)]"
                 }`}
               >
-                All Notes ({notes.length})
+                All
               </button>
               {subjects.map((s) => (
-                <div key={s.id} className="flex items-center group">
-                  <button
-                    onClick={() => setSelectedSubjectId(s.id)}
-                    className={`flex-1 flex items-center gap-2 text-left px-2 py-1 text-[12px] rounded cursor-pointer truncate ${
-                      selectedSubjectId === s.id ? "bg-[var(--bg-hover)] font-medium" : "text-[var(--ink-secondary)]"
-                    }`}
-                  >
-                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: s.color }} />
-                    <span className="truncate">{s.name}</span>
-                  </button>
-                  <button
-                    onClick={() => saveSubject({ ...s, pinned: !s.pinned })}
-                    className={`p-1 opacity-0 group-hover:opacity-100 cursor-pointer ${s.pinned ? "opacity-100 text-[var(--accent)]" : "text-[var(--ink-secondary)]"}`}
-                  >
-                    <Pin className="w-3 h-3" />
-                  </button>
-                </div>
+                <button
+                  key={s.id}
+                  onClick={() => setSelectedSubjectId(s.id)}
+                  className={`px-2 py-0.5 text-[11px] rounded cursor-pointer border truncate max-w-[100px] ${
+                    selectedSubjectId === s.id
+                      ? "bg-[var(--bg-hover)] border-[var(--accent)] font-medium"
+                      : "border-[var(--border-hairline)] text-[var(--ink-secondary)]"
+                  }`}
+                >
+                  {s.name}
+                </button>
               ))}
             </div>
           </div>
@@ -213,13 +333,20 @@ export default function NotesPage() {
               <button
                 key={n.id}
                 onClick={() => setActiveNoteId(n.id)}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  setNoteCtx({ open: true, x: e.clientX, y: e.clientY, note: n });
+                }}
                 className={`w-full text-left px-2.5 py-2 rounded-md text-[13px] cursor-pointer ${
                   activeNote?.id === n.id
                     ? "bg-[var(--bg-hover)] font-medium text-[var(--ink-primary)]"
                     : "text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]"
                 }`}
               >
-                <div className="truncate">{n.title || "Untitled Note"}</div>
+                <div className="flex items-center justify-between gap-1">
+                  <span className="truncate">{n.title || "Untitled Note"}</span>
+                  {n.pinned && <Pin className="w-3 h-3 text-[var(--accent)] shrink-0" />}
+                </div>
                 <div className="text-[10px] font-mono opacity-70 mt-0.5">
                   {new Date(n.updatedAt).toLocaleDateString()}
                 </div>
@@ -242,7 +369,50 @@ export default function NotesPage() {
               <div className="flex flex-wrap items-center gap-1.5">
                 {subjects.map((s) => {
                   const active = activeNote.subjectIds.includes(s.id);
-                  return (
+                  const noteMenuItems: ContextMenuItem[] = noteCtx.note
+    ? [
+        {
+          label: "Open",
+          icon: <FolderOpen className="w-3.5 h-3.5" />,
+          onClick: () => noteCtx.note && setActiveNoteId(noteCtx.note.id),
+        },
+        {
+          label: noteCtx.note.pinned ? "Unpin" : "Pin",
+          icon: <Pin className="w-3.5 h-3.5" />,
+          onClick: () =>
+            noteCtx.note && saveNote({ ...noteCtx.note, pinned: !noteCtx.note.pinned, updatedAt: Date.now() }),
+        },
+        {
+          label: "Duplicate",
+          icon: <Copy className="w-3.5 h-3.5" />,
+          onClick: () => {
+            if (!noteCtx.note) return;
+            const id = `note-${Date.now()}`;
+            saveNote({
+              ...noteCtx.note,
+              id,
+              title: `${noteCtx.note.title} (Copy)`,
+              createdAt: Date.now(),
+              updatedAt: Date.now(),
+            });
+            setActiveNoteId(id);
+          },
+        },
+        {
+          label: "Delete",
+          icon: <Trash2 className="w-3.5 h-3.5" />,
+          danger: true,
+          onClick: () => {
+            if (noteCtx.note) {
+              if (activeNoteId === noteCtx.note.id) setActiveNoteId(null);
+              deleteNote(noteCtx.note.id);
+            }
+          },
+        },
+      ]
+    : [];
+
+  return (
                     <button
                       key={s.id}
                       onClick={() => toggleNoteSubject(s.id)}
@@ -328,6 +498,13 @@ export default function NotesPage() {
           </div>
         )}
       </div>
+      <ContextMenu
+        open={noteCtx.open}
+        x={noteCtx.x}
+        y={noteCtx.y}
+        items={noteMenuItems}
+        onClose={() => setNoteCtx((prev) => ({ ...prev, open: false }))}
+      />
     </div>
   );
 }

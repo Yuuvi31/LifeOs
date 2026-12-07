@@ -33,21 +33,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [vaultKey, setVaultKey] = useState<CryptoKey | null>(null);
   const [loading, setLoading] = useState(true);
-  const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [theme, setTheme] = useState<"light" | "dark">("dark");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const saved = localStorage.getItem("lifeos-theme") as "light" | "dark" | null;
-    if (saved === "dark" || saved === "light") {
-      setTheme(saved);
-      document.documentElement.classList.toggle("dark", saved === "dark");
-    }
+    const saved = (localStorage.getItem("lifeos-theme") as "light" | "dark" | null) || "dark";
+    setTheme(saved);
+    document.documentElement.classList.toggle("light", saved === "light");
+    document.documentElement.classList.toggle("dark", saved === "dark");
   }, []);
 
   const toggleTheme = useCallback(() => {
     setTheme((prev) => {
-      const next = prev === "light" ? "dark" : "light";
+      const next = prev === "dark" ? "light" : "dark";
       localStorage.setItem("lifeos-theme", next);
+      document.documentElement.classList.toggle("light", next === "light");
       document.documentElement.classList.toggle("dark", next === "dark");
       return next;
     });

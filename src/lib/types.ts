@@ -2,6 +2,7 @@ export interface Subject {
   id: string;
   name: string;
   color: string;
+  icon?: string;
   pinned?: boolean;
   createdAt: number;
   updatedAt: number;
@@ -13,8 +14,25 @@ export interface Note {
   content: string; // HTML or Markdown string from Tiptap
   subjectIds: string[];
   tags: string[];
+  pinned?: boolean;
   isDaily?: boolean;
   dailyDate?: string; // YYYY-MM-DD
+  createdAt: number;
+  updatedAt: number;
+}
+
+export type CalendarEventType = "Study Block" | "Deadline" | "Exam / Contest" | "Personal";
+
+export interface CalendarEvent {
+  id: string;
+  title: string;
+  date: string; // YYYY-MM-DD
+  startTime: string; // HH:mm
+  endTime: string; // HH:mm
+  subjectId?: string;
+  type: CalendarEventType;
+  completed: boolean;
+  notes?: string;
   createdAt: number;
   updatedAt: number;
 }

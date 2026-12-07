@@ -5,7 +5,7 @@ import { collection, doc, getDocs, setDoc, deleteDoc, getDoc } from "firebase/fi
 import { db } from "@/lib/firebase";
 import { encryptJson, decryptJson, EncryptedPayload } from "@/lib/crypto";
 import { useAuth } from "@/context/AuthContext";
-import type { Subject, Note, ResumeData, UserSettings, ActivityDay, SyncState } from "@/lib/types";
+import type { Subject, Note, ResumeData, UserSettings, ActivityDay, SyncState, CalendarEvent } from "@/lib/types";
 
 const DEFAULT_SETTINGS: UserSettings = {
   codeforcesHandle: "",
@@ -35,6 +35,7 @@ const DEFAULT_RESUME: ResumeData = {
 interface VaultDataContextValue {
   subjects: Subject[];
   notes: Note[];
+  events: CalendarEvent[];
   resume: ResumeData;
   settings: UserSettings;
   activity: Record<string, ActivityDay>;
@@ -44,6 +45,8 @@ interface VaultDataContextValue {
   deleteSubject: (id: string) => Promise<void>;
   saveNote: (note: Note) => Promise<void>;
   deleteNote: (id: string) => Promise<void>;
+  saveEvent: (event: CalendarEvent) => Promise<void>;
+  deleteEvent: (id: string) => Promise<void>;
   saveResume: (data: ResumeData) => Promise<void>;
   saveSettings: (data: UserSettings) => Promise<void>;
   recordActivity: (type: "note" | "focus") => Promise<void>;
@@ -55,6 +58,7 @@ export function VaultDataProvider({ children }: { children: React.ReactNode }) {
   const { user, vaultKey } = useAuth();
   const [subjects, setSubjects] = useState<Subject[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
+  const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [resume, setResume] = useState<ResumeData>(DEFAULT_RESUME);
   const [settings, setSettings] = useState<UserSettings>(DEFAULT_SETTINGS);
   const [activity, setActivity] = useState<Record<string, ActivityDay>>({});
@@ -73,9 +77,10 @@ export function VaultDataProvider({ children }: { children: React.ReactNode }) {
       setDataLoading(true);
       try {
         const uid = user.uid;
-        const [subSnap, noteSnap, resSnap, setSnap, actSnap] = await Promise.all([
+        const [subSnap, noteSnap, evSnap, resSnap, setSnap, actSnap] = await Promise.all([
           getDocs(collection(db, "users", uid, "subjects")),
           getDocs(collection(db, "users", uid, "notes")),
+          getDocs(collection(db, "users", uid, "events")),
           getDoc(doc(db, "users", uid, "meta", "resume")),
           getDoc(doc(db, "users", uid, "meta", "settings")),
           getDoc(doc(db, "users", uid, "meta", "activity")),
@@ -95,9 +100,17 @@ export function VaultDataProvider({ children }: { children: React.ReactNode }) {
           } catch { /* skip corrupted */ }
         }
 
+        const decEvents: CalendarEvent[] = [];
+        for (const d of evSnap.docs) {
+          try {
+            decEvents.push(await decryptJson<CalendarEvent>(d.data() as EncryptedPayload, vaultKey));
+          } catch { /* skip corrupted */ }
+        }
+
         if (cancelled) return;
         setSubjects(decSubjects.sort((a, b) => a.createdAt - b.createdAt));
         setNotes(decNotes.sort((a, b) => b.updatedAt - a.updatedAt));
+        setEvents(decEvents.sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime)));
 
         if (resSnap.exists()) {
           try {
@@ -166,6 +179,27 @@ export function VaultDataProvider({ children }: { children: React.ReactNode }) {
     setSyncState("Synced");
   }, [user, vaultKey]);
 
+  const saveEvent = useCallback(async (event: CalendarEvent) => {
+    if (!user || !vaultKey) return;
+    setSyncState("Encrypting");
+    setEvents((prev) => {
+      const exists = prev.some((e) => e.id === event.id);
+      const next = exists ? prev.map((e) => (e.id === event.id ? event : e)) : [...prev, event];
+      return next.sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime));
+    });
+    const payload = await encryptJson(event, vaultKey);
+    await setDoc(doc(db, "users", user.uid, "events", event.id), payload);
+    setSyncState("Synced");
+  }, [user, vaultKey]);
+
+  const deleteEvent = useCallback(async (id: string) => {
+    if (!user || !vaultKey) return;
+    setSyncState("Encrypting");
+    setEvents((prev) => prev.filter((e) => e.id !== id));
+    await deleteDoc(doc(db, "users", user.uid, "events", id));
+    setSyncState("Synced");
+  }, [user, vaultKey]);
+
   const saveResume = useCallback(async (data: ResumeData) => {
     if (!user || !vaultKey) return;
     setSyncState("Encrypting");
@@ -209,6 +243,7 @@ export function VaultDataProvider({ children }: { children: React.ReactNode }) {
       value={{
         subjects,
         notes,
+        events,
         resume,
         settings,
         activity,
@@ -218,6 +253,8 @@ export function VaultDataProvider({ children }: { children: React.ReactNode }) {
         deleteSubject,
         saveNote,
         deleteNote,
+        saveEvent,
+        deleteEvent,
         saveResume,
         saveSettings,
         recordActivity,

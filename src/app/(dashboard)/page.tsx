@@ -2,11 +2,11 @@
 
 import React, { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
-import { FileText, Pin, Plus, ArrowUpRight, Calendar } from "lucide-react";
+import { FileText, Pin, Plus, ArrowUpRight, Calendar, CalendarDays, Check } from "lucide-react";
 import { useVaultData } from "@/context/VaultDataContext";
 
 export default function CommandHomePage() {
-  const { notes, subjects, activity, saveNote, recordActivity } = useVaultData();
+  const { notes, subjects, events, activity, saveNote, saveEvent, recordActivity } = useVaultData();
   const today = new Date().toISOString().slice(0, 10);
 
   const dailyNote = useMemo(
@@ -63,6 +63,7 @@ export default function CommandHomePage() {
 
   const pinnedSubjects = subjects.filter((s) => s.pinned);
   const recentNotes = notes.slice(0, 6);
+  const todayEvents = events.filter((e) => e.date === today);
 
   return (
     <div className="max-w-5xl mx-auto p-6 md:p-8 space-y-8">
@@ -120,6 +121,45 @@ export default function CommandHomePage() {
             })}
           </div>
         </div>
+      </div>
+
+      {/* Today's Schedule */}
+      <div className="bg-[var(--bg-surface)] border border-[var(--border-hairline)] rounded-lg p-5">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <CalendarDays className="w-4 h-4 text-[var(--accent)]" />
+            <h2 className="text-[13px] font-medium">Today&apos;s Schedule</h2>
+          </div>
+          <Link href="/calendar" className="text-[11px] font-mono text-[var(--accent)] hover:underline">
+            Open Planner →
+          </Link>
+        </div>
+        {todayEvents.length === 0 ? (
+          <p className="text-[13px] text-[var(--ink-secondary)]">No study blocks or events scheduled for today.</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+            {todayEvents.map((ev) => (
+              <button
+                key={ev.id}
+                onClick={() => {
+                  saveEvent({ ...ev, completed: !ev.completed, updatedAt: Date.now() });
+                  if (!ev.completed) recordActivity("focus");
+                }}
+                className={`p-2.5 rounded border border-[var(--border-hairline)] text-left flex items-center justify-between hover:bg-[var(--bg-hover)] cursor-pointer ${
+                  ev.completed ? "opacity-50 line-through" : ""
+                }`}
+              >
+                <div className="min-w-0">
+                  <div className="text-[13px] font-medium truncate">{ev.title}</div>
+                  <div className="text-[11px] font-mono text-[var(--ink-secondary)]">
+                    {ev.startTime}–{ev.endTime} · {ev.type}
+                  </div>
+                </div>
+                {ev.completed && <Check className="w-4 h-4 text-emerald-500 shrink-0" />}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Pinned Subjects & Recent Notes */}
